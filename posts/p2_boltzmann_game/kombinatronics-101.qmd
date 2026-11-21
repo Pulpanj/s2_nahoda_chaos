@@ -2,9 +2,9 @@
 title: "Kombinatronika 101"
 date: "2026-10-27"
 updated: "2026-10-27"
-description: "Kombinatronika - zakladní sada vzorečků a kódů"
+description: "Kombinatronika - základní sada vzorečků a kódů"
 draft: false
-categories: ["Odvozeni", "Přednáška 2" ]
+categories: ["Odvození", "Přednáška 2" ]
 # image: "image.jpg"
 pdflink: "[![PDF](images/pdf_icon.png){width=60px}](posts/p2_boltzmann_game/kombinatronics-101.pdf)"
 

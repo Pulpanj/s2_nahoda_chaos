@@ -1,10 +1,10 @@
 ---
 title: "Australští klokané"
 date: "2026-10-29"
-updated: "2026-10-30"
+updated: "2026-11-16"
 description: "Australští klokané a princip nedostatečného důvodu"
 draft: false
-categories: ["MAXENT", "Přednáška 3" ]
+categories: ["MAXENT", "Podmíněná pravděpodobnost", "Přednáška 3" ]
 # image: "image.jpg"
 pdflink: "[![PDF](images/pdf_icon.png){width=60px}](posts/p3_klokani/klokani_a_maxent.pdf)"
 
@@ -209,7 +209,7 @@ pravděpodobností
 
 $$
 \begin{equation}
-p_{piják} \{\text{klokan je levoruký} \}=\frac{\frac{1}{6}}{\frac{1}{6}+\frac{1}{6}}=\frac{1}{2}
+p(piják|levoruký) =\frac{\frac{1}{6}}{\frac{1}{6}+\frac{1}{6}}=\frac{1}{2}
 \end{equation}
 $$
 
@@ -222,11 +222,34 @@ V případě MaxEnt řešení je levoruký klokan pijákem s pravděpodobností:
 
 $$
 \begin{equation}
-p_{piják} \{\text{klokan je levoruký} \}=\frac{\frac{1}{9}}{\frac{1}{9}+\frac{2}{9}}=\frac{1}{3}
+p(piják|levoruký) =\frac{\frac{1}{9}}{\frac{1}{9}+\frac{2}{9}}=\frac{1}{3}=p(piják)
 \end{equation}
 $$
 
 což plně splňuje výsledky druhé studie o $\frac{1}{3}$ pijáků.
+
+Pohledem podmíněných pravděpodobností pro MaxEnt řešení platí
+**p(piják|levoruký) = p(piják)** a analogicky 
+**p(levoruký|piják) =p(levoruký)**. 
+Z těchto rovností pak dle defince nezávislosti (viz.
+[Nezávislost jevů](../p4_bayes_story/meteority_v_africe.html))
+vyplývá, že klokan je levoruký a zaroveň pije jsou v MaxEnt řešení nezávislé
+jevy pro které platí:
+
+$$
+\begin{equation}
+p(piják|levoruký) = p(piják).p(levoruký)
+\end{equation}
+$$
+
+MaxEnt řešení je tedy konzistentní s daty obou studií a nepřidává žádné skryté
+předpoklady, data či uspořádání, pro které nemáme oporu v datech.
+
+Jakekoliv jiné řešení, které splňuje sice podmínky obou studií, ale nevede k
+popisu pijactví a levorukosti jako nezávislých jevů popsaných dvěmi nezávislými
+výzkumy (které nikdy nezkoumaly pijáctví a levorukost současně), a přidává tak
+do modelu skryté předpoklady, data či uspořádání, pro které nemáme oporu v
+datech a tím pádem porušuje princip nedostatečného důvodu.
 
 ## Závěr
 

@@ -1,0 +1,342 @@
+---
+title: "Meteority v Africe, podmíněná pravděpodobnost a Bayesův vzorec"
+date: "2026-11-17"
+updated: "2026-11-17"
+description: "Jak padají meteority na zeměkouli a jak to popsat pomocí podmíněných pravděpodobností, které vedou k Bayesově vzorci."
+draft: false
+categories: ["Podmíněná pravděpodobnost", "Bayesův vzorec", "Přednáška 4" ]
+# image: "image.jpg"
+pdflink: "[![PDF](images/pdf_icon.png){width=60px}](posts/p4_bayes_story/meteority_v_africe.pdf)"
+
+engine: julia
+
+lang: cs
+
+format:
+    typst:
+        output-file: "meteority_v_africe"
+        output-ext: "pdf"
+        engine: typst
+---
+
+# Meteority v Africe a podmíněná pravděpodobnost a Bayesův vzorec
+
+## Úvod
+Podmíněná pravděpodobnost je jednoduchý koncept, který se pro obyčejného
+smrtelníka zamotává v okamžiku, kdy je popisován v matematické formě plné
+matoucích a přitom podobných symbolů.
+
+Podmíněná pravděpodobnost je metoda, jak vyjádřit pravděpodobnost události vzhledem k jiné události, o které víme, že již nastala. Nic víc a nic míň. 
+
+Podívejme se na podmíněnou pravděpodobnost pomocí příkladu o meteoritech v
+Africe (kromě jednoduchosti tohoto příkladu je to i pocta krasným přednáškám
+Jakuba Halody o metoritech a jejich hledání v Afrických pouštích
+[](https://radiozurnal.rozhlas.cz/jakub-haloda-expert-na-meteority-6329631)).
+
+Představme si velmi zjednodušenou mapku světa rozdělenou na severní a jižní polokouli, a kde je jen Afrika, (nepřesně) rozdělená na část na severní a čast na jižní polokouli, dále tam umístíme malý rovníkový ostrov (rozdělený přesně napůl mezi severní a jižní polokouli) a zbytek světa je ignorován.
+
+Dále předpokládejme, že meteority padají na zeměkouli jen kolmo na naši mapku a my chceme zjistit, jaké jsou pravděpodobnost, že meteorit dopadne právě do Afriky (či na rovníkový ostrov) a jak je to svázáno s pravděpodobností dopadu na severní polokouli.
+
+
+```{julia}
+#| echo: false
+#| output: false  #asis
+
+using Plots
+
+# Polokruhy
+u = range(0, π; length=300)
+
+xh = cos.(u)
+yh = sin.(u)
+
+xd = cos.(u .+ π)
+yd = sin.(u .+ π)
+
+# Uzavřené oblasti
+xh_fill = vcat(xh, reverse(xh))
+yh_fill = vcat(yh, zeros(length(yh)))
+
+xd_fill = vcat(xd, reverse(xd))
+yd_fill = vcat(yd, zeros(length(yd)))
+
+# Menší elipsy uvnitř kruhu
+t = range(0, 2π; length=400)
+
+xe1 = 0.65 .* cos.(t) .- 0.15
+ye1 = 0.35 .* sin.(t) .+ 0.25
+
+xe2 = 0.3 .* cos.(t) .+ 0.0
+ye2 = 0.5 .* sin.(t) .- 0.30
+
+# Polokruhy
+uu = range(0, 2π; length=300)
+xx = 0.1 .* cos.(uu) .+ 0.7
+yy = 0.1 .* sin.(uu)
+
+p = plot(
+    aspect_ratio=:equal,
+    legend=(:outerright),      # legenda vpravo mimo graf
+    axis=nothing,
+    grid=false,
+    ticks=false,
+    border=:none,
+    background_color=:white,
+    xlims=(-1.1, 1.1),
+    ylims=(-1.1, 1.1),
+    size=(900, 600),
+    right_margin=20Plots.mm
+)
+
+plot!(
+    p, xx, yy,
+    seriestype=:shape,
+    fillcolor=:green,
+    fillalpha=1,
+    linecolor=:transparent,
+    label="Rovníkový ostrov"
+)
+
+
+plot!(
+    p, xe1, ye1,
+    seriestype=:shape,
+    fillcolor=:red,
+    fillalpha=1,
+    linecolor=:transparent,
+    label=false
+)
+
+plot!(
+    p, xe2, ye2,
+    seriestype=:shape,
+    fillcolor=:red,
+    fillalpha=1,
+    linecolor=:transparent,
+    label="Afrika"
+)
+
+plot!(
+    p, xh_fill, yh_fill,
+    seriestype=:shape,
+    fillcolor=:blue,
+    fillalpha=0.2,
+    linecolor=:transparent,
+    label="Severní polokoule"
+)
+
+plot!(
+    p, xd_fill, yd_fill,
+    seriestype=:shape,
+    fillcolor=:lightblue,
+    fillalpha=0.2,
+    linecolor=:transparent,
+    label="Jižní polokoule"
+)
+
+
+annotate!(0.9, 0.0,
+    text("p(R)", 12, :green, :center))
+
+
+annotate!(0.45, 0.0,
+    text("p(A)", 12, :red, :center))
+
+
+annotate!(0.05, 0.85,
+    text("p(S)", 12, :black, :center))
+
+annotate!(0.05, -0.85,
+    text("p(J)", 12, :black, :center))
+
+annotate!(0.05, 0.25,
+    text("p(A ∩ S)", 12, :darkred, :center))
+
+annotate!(0.05, -0.35,
+    text("p(A ∩ J)", 12, :violet, :center))
+
+annotate!(0.75, 0.15,
+    text("p(R ∩ S)", 12, :darkgreen, :center))
+
+annotate!(0.75, -0.15,
+    text("p(R ∩ J)", 12, :lightgreen, :center))
+
+```
+
+```{julia}
+#| echo: false
+#| output: true  #asis
+display(p)
+```
+
+Protože obrázek již obsahuje ony matoucí znaky popišme si co přesně znamenají (a jejich hodnoty použité pro tento příklad):
+
+- **p(S)** = 0.5 je pravděpodobnost dopadu meteoritu na severní polokouli,
+
+- **p(J)** = 0.5 je pravděpodobnost dopadu meteoritu na jižní polokouli, 
+
+- **p(A)**=0.3 je pravděpodobnost dopadu meteoritu do Afriky, 
+- **p(A ∩ S)**=0.2 je pravděpodobnost dopadu meteoritu do Afriky a zároveň na severní polokouli, 
+
+- **p(A ∩ J)**=0.1 je pravděpodobnost dopadu meteoritu do Afriky a zároveň na jižní polokouli.
+
+- **p(R)** = 0.1 je pravděpodobnost dopadu meteoritu na rovníkový ostrov,
+
+- **p(R ∩ S)** = 0.05 je pravděpodobnost dopadu meteoritu na rovníkový ostrov a zároveň na severní polokouli,
+
+- **p(R ∩ J)** = 0.05 je pravděpodobnost dopadu meteoritu na rovníkový ostrov a zároveň na jižní polokouli.
+
+Onen první matoucí znak **∩** je znak pro průnik dvou množin (a platí platí x ∩ y = y ∩ x ).
+
+Z obrázku je patrné, že p(A) = p(A ∩ S) + p(A ∩ J), protože Afrika je rozdělena na severní a jižní polokouli (a samozřejmě platí, že p(S) + p(J) = 1).
+
+## Dvě podobné a tím záludné otázky
+
+Celá tato situace je velmi jednoduchá, ale pokud se zeptáme na dvě podobné otázky, tak se z jednoduché situace stává trochu zamotaná, což je přesně proč je třeba se na podmíněnou pravděpodobnost dívat jednoduše.
+
+**První otázka:**
+
+Jaká je podmíněná pravděpodobnost **p(A|S)**, že meteorit dopadne do Afriky, pokud víme, že dopadl na severní polokouli?
+
+Selským rozumem je jasné, že pokud meteorit dopadl na severní polokouli, tak pravděpodobnost, že dopadl do Afriky je dána podílem ploch (pravděpodobností) 
+
+
+$$
+\begin{equation}
+p(A|S)=\frac{p(A \cap S)}{p(S)} = \frac{0.2}{0.5} = 0.4
+\end{equation}
+$$
+
+
+
+**Druhá otázka:**
+
+Jaká je podmíněná pravděpodobnost **p(S|A)**, že meteorit dopadne na severní polokouli, pokud víme, že dopadl do Afriky?
+
+Analogicky je jasné, že pokud meteorit dopadl do Afriky, tak pravděpodobnost, že dopadl na severní polokouli je dána podílem ploch (pravděpodobností)
+
+
+$$
+\begin{equation}
+p(S|A)=\frac{p(A \cap S)}{P(A)} = \frac{0.2}{0.3} \approx 0.667
+\end{equation}
+$$
+
+U podmíněné pravděpodobnosti je důležité si uvědomit, že **p(A|S)** a **p(S|A)** nejsou stejné. V našem příkladu je **p(A|S) = 0.4**, zatímco **p(S|A) ≈ 0.667**. 
+
+To ukazuje, že pořadí událostí v podmíněné pravděpodobnosti má zásadní význam. **p(X|Y)**, tj. pravděpodobnost události X za předpokladu, že nastane Y, není totéž co **p(Y|X)**.
+
+## Bayesův vzorec
+
+Nahoře uvedených vzorečků pro podmíněné pravděpodobnosti a vztahů mezi nimi si
+všiml anglický duchovní Thomas Bayes (1702–1761) a z nich odvodil jednoduchý
+vzorec, který dodnes nese jeho jméno.
+
+
+Jak již bylo řečeno průnik dvou množin je komutativní, tj. p(A ∩ S) = p(S ∩ A),
+takže můžeme bez obav vyjádřit pravděpodobnost průniku pomocí podmíněné
+pravděpodobnosti p(A|S) jako:
+
+
+$$
+\begin{equation}
+p(A \cap S) = p(A|S) \cdot p(S) 
+\end{equation}
+$$
+
+
+ale pravděpodobnost průniku lze vyjádřit i pomocí podmíněné pravděpodobnosti
+p(A|S):
+
+$$
+\begin{equation}
+p(S \cap A) = p(A \cap S) = p(S|A) \cdot p(A) 
+\end{equation}
+$$
+
+
+Protože levé strany obě strany jsou stejné, tak můžeme vyjádřit podmíněnou
+pravděpodobnost p(S|A) pomocí podmíněné pravděpodobnosti p(A|S):
+
+
+$$
+\begin{equation}
+p(S|A)=\frac{p(A|S) \cdot p(S)}{p(A)}
+\end{equation}
+$$
+
+což je slavný Bayesův vzorec, který, po projití peklem podmíněných
+pravděpodobností, vypadá srozumitelně.
+
+
+## Nezávislost jevů
+
+Položme si nyní podobnou otázku, ale tentokrát pro dopad meteoritu na rovníkový ostrov. 
+
+**První otázka:**
+Jaká je podmíněná pravděpodobnost **p(R|S)**, že meteorit dopadne na rovníkový ostrov, pokud víme, že dopadl na severní polokouli?
+
+
+$$
+\begin{equation}
+p(R|S)=\frac{p(R \cap S)}{p(S)} = \frac{0.05}{0.5} = 0.1
+\end{equation}
+$$
+
+**Druhá otázka:**
+Jaká je podmíněná pravděpodobnost **p(S|R)**, že meteorit dopadne na severní polokouli, pokud víme, že dopadl na rovníkový ostrov?
+
+
+$$
+\begin{equation}
+p(S|R)=\frac{p(S \cap R)}{p(R)} = \frac{0.05}{0.1} = 0.5 
+\end{equation}
+$$
+
+Protože rovníkový ostrov je přesně na rovníku a je rozdělen přesně mezi severní
+a jižní polokouli, tak podmíněná pravděpodobnost dopadu meteoritu na rovníkový
+ostrov je nezávislá na tom, zda dopadl na severní či jižní polokouli (a vice
+versa znalost dopadu na danou polokouli nijak nezmění pravděpodobnost dopadu na
+rovníkový ostrov).
+
+Zatímco v předchozím odstavci nám první informace o místě dopadu meteoritu
+pomohla "vylepšit" naše (podmíněné) odhady, tak v tomto případě nám první
+informace o místě dopadu meteoritu vůbec nepomohla a tím pádem konstatujme, že.
+
+
+$$
+\begin{equation}
+p(R|S) = 0.1=p(R) 
+\end{equation}
+$$
+
+a analogicky pro druhou otázku nám informace o dopadu meteoritu na rovníkový
+ostrov nepomohla odhadnout, zda dopadl na severní či jižní polokouli.
+
+$$
+\begin{equation}
+p(S|R) = 0.5 = p(S), 
+\end{equation}
+$$
+
+Pokud je **podmíněná pravděpodobnost rovna pravděpodobnosti samotné události**,
+tak říkáme, že tyto dvě události jsou **nezávislé**. V našem příkladu je to
+proto, že rovníkový ostrov je přesně na rovníku a je rozdělen přesně mezi
+severní a jižní polokouli.
+
+Obecně platí, že pokud jsou dvě události **a** a **b** nezávislé, a tedy platí, že **p(a|b) = p(a)** a **p(b|a) = p(b)**, pak dosazením jedné této rovnosti do vzorce pro její podmíněnou pravděpodobnost dostaneme:
+
+$$
+\begin{equation}
+p(a|b)=\frac{p(a \cap b)}{p(b)} = p(a) 
+\end{equation}
+$$
+
+z čehož plyne, že pokud jsou dvě události nezávislé, tak pravděpodobnost jejich průniku je rovna součinu jejich pravděpodobností.
+
+$$
+\begin{equation}
+p(a \cap b) = p(a) \cdot p(b)
+\end{equation}
+$$
+

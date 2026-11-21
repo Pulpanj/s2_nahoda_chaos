@@ -42,9 +42,9 @@ ukazují jak popisované věci fungují numericky (a obrázkově). Z pohledu pr�
 
 - psát vzorečky v LATEXu
 
-- používat umělou inteligenci (Microsoft Copilot, Google Gemini), jak pro generaci kódu tak pro vysvětlování problémů či generování odvození (ano, většinu vzorečků generovala IA...)
+- používat umělou inteligenci (Microsoft Copilot, Google Gemini), jak pro generaci kódu tak pro vysvětlování problémů či generování odvození (ano,  většinu vzorečků generovala IA...)
 
-Na rozdíl od přednášek obsahují stránky i vzorce (a pokud mě něco zaujalo, a IA to zvládla, tak i odvození).Kódy lze přeskakovat, důležité jsou obrázky.
+Na rozdíl od přednášek obsahují stránky i vzorce (a pokud mě něco zaujalo, a IA to zvládla, tak i odvození). Kódy lze přeskakovat, důležité jsou obrázky.
 
 Stránky jsou tedy osobním plagiatem mnoha zdrojů,  obsahují praděpodobně mnoho chyb, jak věcných, tak stylistických (četné překlepy jsou způsobeny mým celoživotním používáním jen anglické klavesnice, hačky a čárky jsem nikdy plně neakceptoval). 
 Všechny chyby jdou na můj vrub, a pokud mě na ně někdo upozorní, pokusím se je opravit.

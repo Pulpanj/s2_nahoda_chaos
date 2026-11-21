@@ -1,0 +1,401 @@
+---
+title: "Jaký je dostatečný důvod používat MaxEnt princip  "
+date: "2026-11-17"
+updated: "2026-11-19"
+description: "MaxEnt pro model systému s disktrétními energiemi a jak se v něm aplikuje princip nedostatečného důvodu"
+draft: false
+categories: ["MAXENT", "Podmíněná pravděpodobnost","Přednáška 3" ]
+# image: "image.jpg"
+pdflink: "[![PDF](images/pdf_icon.png){width=60px}](posts/p3_klokani/proc_maxent_pro_castice.pdf)"
+
+engine: julia
+
+lang: cs
+
+format:
+    typst:
+        output-file: "proc_maxent_pro_castice"
+        output-ext: "pdf"
+        engine: typst
+---
+
+# Jaký je dostatečný důvod používat MaxEnt princip
+
+## Úvod
+
+ Tento post je zaměřen na odvození MaxEnt principu pro systém s diskrétními energiemi, podobný modelu odvozenému v předchozím [MAXENT principu pomocí optimalizace pro 3 stavy](https:../../../s1_nahoda_chaos/posts/p9_optimalizace/maxent_optimalizace_3.html).
+
+Kromě odvození MaxEnt principu pro systém s diskrétními energiemi (a to obecně pomocí Lagrangeova multiplikátoru), je zde ale také ukázáno, že MaxEnt princip je v podstatě aplikace principu nedostatečného důvodu, podobně jako v předchozím 
+[příspěvku o principu nedostatečného důvodu](../p3_klokani/klokani_a_maxent.html), 
+který ovšem nezahrnoval optimalizaci (počet hledaných parametrů byl roven počtu podmínek, které musely být pro MaxEnt splněny). 
+
+
+## Systém částic s diskrétními energiemi
+
+Mějme systém, který muže nabývat n mikrostavů, a každý mikrostav je svázán s
+"energií" ${e}_i=i$, pro všechny stavy $i \in (1,n)$
+
+Pravděpodobnosti stavů $p_i$ kromě normalizační podmínky:
+
+$$
+\begin{equation}
+\sum_{i=1}^n{p_i}=1
+\end{equation}
+$${#eq-one}
+
+musí splňovat i podmínku (vazbu) na pozorovanou střední energii   $U$:
+
+$$
+\begin{equation}
+\sum_{i=1}^n{p_i  \cdot i}=U
+\end{equation}
+$${#eq-meanU}
+
+a využívajíce MaxEnt princip chceme aby pravděpodobnosti $\{p_i\}_{i=1}^n$ maximalizovali Shannonovu entropii
+$$
+H(p) = -\sum_{i=1}^n p_i \ln p_i
+$$
+
+
+## Řešení optimalizační úlohy pomocí Lagrangeových multiplikátorů
+
+Pokud zavedme Lagrangeovy multiplikátory  $\alpha$ a $\beta$ lze optimalizaci se zadanými vazbami řešit pomocí hledání maxima funkce:
+$$
+\mathcal{L} = -\sum_{i=1}^n p_i \ln p_i
+- \alpha\left(\sum_{i=1}^n p_i - 1\right)
+- \beta\left(\sum_{i=1}^n i\,p_i - U\right).
+$$
+
+Pomocí derivace podle $p_i$, která se musí rovnat nule:
+$$
+\frac{\partial \mathcal{L}}{\partial p_i}
+= -(\ln p_i + 1) - \alpha - \beta i = 0.
+$$
+
+Takže
+
+$$
+\ln p_i = -1 - \alpha - \beta i
+\quad\Rightarrow\quad
+p_i = e^{-1-\alpha}\, e^{-\beta i}.
+$$
+
+A pokud zavedeme
+
+$$
+C = e^{-1-\alpha}, \quad Q = e^{-\beta},
+$$
+
+pak $p_i$ má geometrický tvar:
+
+$$
+p_i = C\, Q^{i}
+$$
+
+protože  $p_1 = C Q$, a pak $C = p_1/Q$ pak můžeme psát:
+
+$$
+p_i = C Q^{i} = \frac{p_1}{Q} Q^{i} = p_1 Q^{i-1}=p^* Q^{i-1}.
+$$
+
+kde $p^*$ označuje pravděpodobnost stavu s nejnižší energií (t.j. $p_1$).
+
+
+## Odvození $p^*$ a  $Q$ z omezujících podmínek
+
+Z normalizační podmínky vyplývá:
+
+$$
+\sum_{i=1}^n p_i = \sum_{i=1}^n C Q^{i}
+= C \sum_{i=1}^n Q^{i}
+= 1.
+$$
+
+A suma geometrické řady dává:
+
+$$
+\sum_{i=1}^n Q^{i} = Q\,\frac{1 - Q^{n}}{1 - Q}
+\quad (Q \neq 1),
+$$
+
+takže
+
+$$
+C = \frac{1}{Q}\,\frac{1 - Q}{1 - Q^{n}}.
+$$
+
+a pak
+$$
+p^* = C Q = \frac{1 - Q}{1 - Q^{n}},
+$$
+
+takže
+$$
+p_i = C Q^{i}
+= \frac{1 - Q}{1 - Q^{n}}\, Q^{i-1}=p^* Q^{i-1}
+$$
+
+Hodnotu $Q$ lze určit z podmínky na střední energii:
+
+$$
+\sum_{i=1}^n i\, p_i = U
+$$
+
+která určuje $Q$ jednoznačně pro dané $U$, a pak $p^*$ následuje z normalizační podmínky.
+
+
+Dosadíme-li za $p_i$:
+
+
+$$
+\begin{equation}
+p^* \cdot \sum_{i=1}^{n} i Q^{i-1}=U
+\end{equation}
+$$
+
+Sumu lze vyjádřit pomocí vzorce pro aritmeticko-geometrickou řadu:
+
+
+$$
+\begin{equation}
+S_n=\sum_{i=1}^{n} i Q^{i-1}=\frac{1-(n+1)Q^n+nQ^{n+1}}{(1-Q)^2}, \qquad Q\neq 1.
+\end{equation}
+$$
+
+a tedy:
+
+
+$$
+\begin{equation}
+p^*=U\,\frac{(1-Q)^2}{1-(n+1)Q^n+nQ^{n+1}}, \qquad (Q\neq 1).
+\end{equation}
+$$
+
+
+
+Z další podmínky ( celková pravděpodobnost=1) dostaneme:
+
+
+$$
+\begin{equation}
+\sum_{i=1}^n{p_i}=\sum_{i=1}^n{p^* Q^{i-1}}=p^* \sum_{i=1}^n Q^{i-1}=p^* \frac{1-Q^n}{1-Q}=1, \qquad (Q\neq 1).
+\end{equation}
+$$
+
+
+a tím lze vyjádřit $U$ jako funkci $Q$:
+
+$$
+\begin{equation}
+U=\frac{1-(n+1)Q^n+nQ^{n+1}} {(1-Q)(1-Q^n)}
+\end{equation}
+$$
+
+Řešení rovnice pro $Q$ dává jednoznačně hodnotu $Q$ pro dané $U$, ale obecně ji
+(pro n>4) nelze vyjádřit v uzavřené formě (jako vzorec). Nicméně lze ji
+numericky vyřešit a pak určit $p^*$ a tím i všechny pravděpodobnosti $p_i$.
+
+## Příklad pro cinknutou kostku
+
+- MaxEnt řešení:
+
+Numerický příklad pro cinknutou kostku (s diskrétními energiemi 1,2,3,4,5,6) a
+střední energií $U=5.5$ jsme MaxEnt optimalizaci řešili numericky (viz kód v
+jazyce Julia pro numerické řešení 
+[MaxEntoptimalizace](https:../../../s1_nahoda_chaos/posts/p9_optimalizace/maxent_optimalizace.html)).
+
+MaxEnt dává následující výsledky, které odpovídají hodnotám $Q=2.965257119935$
+a $p^*=p_1=0.00289524$.
+
+
+```{julia}
+p = [
+    0.0028952400053431355, 0.008585131039766927, 0.025457120941251427,
+    0.07548690912411458, 0.22383809474223348, 0.6637375041472905
+]
+println("p = ", p)
+println("sum(p) = ", sum(p))
+U = sum((1:6) .* p)
+println("U = ", U)
+println("p[2]/p[1] = ", p[2]/p[1])
+println("p[3]/p[2] = ", p[3]/p[2])
+println("p[4]/p[3] = ", p[4]/p[3])
+println("p[5]/p[4] = ", p[5]/p[4])
+println("p[6]/p[5] = ", p[6]/p[5])
+println("entropy = ", -sum(p .* (log.(p))))
+```
+
+- Řešení bez MaxEnt principu:
+
+Pokud bychom nechtěli použít MaxEnt princip, lze najít jiné řešení, které
+splňuje podmínky na střední energii a normalizaci, například pro zvolené
+$p_6=\frac{5}{6}$ a při požadavku na shodné $p_1=p_2=p_3=p_4=p_5$ získáme
+validní řešení:
+
+```{julia}
+p6=5/6
+pp=(1-p6)/5
+px = [
+    pp, pp, pp, pp, pp,
+    p6
+]
+println("px = ", px)
+println("sum(px) = ", sum(px))
+U = sum((1:6) .* px)
+println("U = ", U)
+println("entropy = ", -sum(px .* (log.(p))))
+```
+
+## V čem je MaxEnt lepší ???
+
+Pro ukázku v čem je MaxEnt řešení, lepši zkusme simulovat házení naší cinknutou kostkou 30 krát za sebou. Zároveň si zapamatujeme kolikrát se v této sérii 30 hodu vyskytlo 1 oko, 2 oka atd. až 6 ok.
+Pokud výsledný průměr počtu ok bude přesně 5.5 (t.j. součet počtu ok ve 30 hodech bude 165), 
+pak výsledek této serie zapíšene do tabulky obsahující počty kostek s kombinací počtu ok 1,2,3,4,5,6.
+
+Pokud budeme toto házeni opakovat mnohokrát mužeme určit v kolika seriích se
+jaká kombinace počtu ok 1,2,3,4,5,6 bude vyskytovat. Ještě lepší než do konce
+života házet cinknutou kostkou je nasimulovat si tento pokus na počítači.
+Ten na rozdíl od jakéhokoliv fyzické realizace házení muže vyčíslit četnosti uplně všech kombinací splňujících podmínku průměr počtu ok =5.5. Následující program tuto simulaci realizuje.
+ 
+
+
+```{julia}
+#| echo: true
+#| output: true
+#| code-fold: false
+#| 
+using DataFrames
+using Combinatorics
+using Printf, LaTeXStrings
+using PrettyTables
+
+function profiles(sum_target=165, n_dice=30)
+
+    rows = NamedTuple[]
+
+    for n1 in 0:n_dice
+        for n2 in 0:(n_dice-n1)
+            for n3 in 0:(n_dice-n1-n2)
+                for n4 in 0:(n_dice-n1-n2-n3)
+
+                    r = n_dice - n1 - n2 - n3 - n4
+
+                    rhs = sum_target -
+                        (n1 + 2n2 + 3n3 + 4n4)
+
+                    n6 = rhs - 5r
+                    n5 = r - n6
+
+                    if n5 >= 0 && n6 >= 0
+
+                        mult =
+                            factorial(big(n_dice)) ÷
+                                (factorial(big(n1))
+                                * factorial(big(n2))
+                                * factorial(big(n3))
+                                * factorial(big(n4))
+                                * factorial(big(n5))
+                                * factorial(big(n6)))
+
+                        push!(rows,
+                            (
+                                n1=n1, n2=n2, n3=n3,
+                                n4=n4, n5=n5, n6=n6,
+                                p1=n1/n_dice*100, p2=n2/n_dice*100,
+                                p3=n3/n_dice*100, p4=n4/n_dice*100,
+                                p5=n5/n_dice*100, p6=n6/n_dice*100,
+                                mult=mult
+                            ))
+                    end
+                end
+            end
+        end
+    end
+
+    df = DataFrame(rows)
+
+    Z = sum(df.mult)
+    df.prob = Float64.(BigFloat.(df.mult) ./ BigFloat(Z))*100
+    sort!(df, :prob, rev=true)
+    return df
+end
+df = profiles()
+println("Počet profilů = ", nrow(df))
+println("Kontrola = ", sum(df.prob))
+```
+
+Výsledkem je 84 možných kombinací počtu ok 1,2,3,4,5,6, které splňují podminku
+průměr počtu ok=5.5. Ke každé této zachycené kombinaci je spočtena
+pravděpodobnost stavu $i$ (jako počet hodů v serii s počttem ok $i$/30 ) a
+zároveň nasčítán celkový počet výskytů takovéto kombinace, pokud bychom prošli
+všechny možné varianty výsledků serie 30 hodů.
+
+**Tabulka četností výskytů kombinace hodu 30 kostkami mající přůměr počtu ok roven 5.5**
+
+```{julia}
+#| echo: false
+#| output: asis
+#| code-fold: true
+#| 
+
+df.prob=round.(df.prob, digits=6)
+df[!, :prob] = string.(df[!, :prob])
+df[!, :prob] = string.(df[!, :prob])
+df.mult = [@sprintf("%.2e", x) for x in df.mult]
+insertcols!(df, 1, :idx => 1:nrow(df))
+rename!(df, :idx => "# kombinace")
+rename!(df, :mult => "Počet výskytů")
+rename!(df, :prob => "Pravděpodobnost výskytu [%]")
+rename!(df, :p1 => "p1 [%]")
+rename!(df, :p2 => "p2 [%]")
+rename!(df, :p3 => "p3 [%]")
+rename!(df, :p4 => "p4 [%]")
+rename!(df, :p5 => "p5 [%]")
+rename!(df, :p6 => "p6 [%]")
+fmt = (v, i, j) ->
+    v isa Float64 ? @sprintf("%.1f", v) : string(v)
+
+pretty_table(
+    df, backend=:markdown,
+    column_labels=names(df),
+    alignment=:c,
+    formatters=[fmt],
+)
+```
+
+
+Námi uměle vykonstruované řešení, které sice splňuje podmínku průměr počtu ok=5.5,
+je ale až 63-tou nejčastější kombinací, a ta se vyskytuje jen v cca. 0.0076%
+kombinací hodu 30 kostek (majících přůměr počtu ok roven přesně 5.5). I
+kombinace blízké tomuto řešení (t.j kombinace mající pravděpodobnosti jen
+"málo" se lišící od uměle vykonstruovaného řešení, v tabulce jde např. o řádky
+54 až 69) mají zastoupení v řádu setin procenta.
+
+Oproti tomu kombinace s pravděpodobnostmi blízkymi MaxEnt hodnotám (dejme tomu
+řádky 1-20) mají zastoupení v řádu jednotek procent.
+
+MaxEnt řešení, díky jeho nekončícímu počtu desetinných míst, v tabulce pro hod 30 kostkami
+přesně nenajdeme, ale se zvětšujícím se počtem kostek se nejčastější kombinace
+k MaxEnt řešení blíží více a více. Každopádně nejčastější kombinace budou mít 
+pravděpodobnosti stavu (t.j. pravděpodobnosti vyskytů 1,2,3,4,5,6 ok) vždy velice blízké
+pravděpodobnostem z MaxEnt řešení. 
+
+Náše uměle vykonstruované řešení si svévolně vybralo podmínku, že
+$p_1=p_2=p_3=p_4=p_5$, která ale nebyla v původním zadáni (to jen vyžadovalo,
+aby přůměrný počet ok byl 5.5 a nic jiného). Tato ničím nepodloženná podmínka
+se pak projeví v mizivém zastoupení kombinací, které jí (i ne úplně přesně)
+odpovídají.
+
+
+## Závěr
+
+MaxEnt řešení není nic jiného než nalezení pravděpodobností stavů, které
+odpovídají nejčastěji se vyskytující kombinaci stavů splňující zadaná omezení.
+Pro velký počet pokusů se pravděpodobnosti z MaxEnt řešení limitně blíží k
+pravděpodobnostem stavu v nejčastěji se vyskytující kombinacích.
+
+Z pohledu principu nedostatečného důvodu je MaxEnt řešení velice rozumné, proč
+si ze všech možných variant splňujících daná omezeni (z pozorovaných dat),
+vybrat jakoukoliv jinou variantu než tu nejčastější ?
+
+
