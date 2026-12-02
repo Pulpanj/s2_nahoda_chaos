@@ -1,0 +1,14 @@
+---
+# exclude_from_post_listing: true
+---
+
+# plot_scenarios.jl
+
+```{.julia include="../posts/p6_spojita_dynamika/plot_scenarios.jl"}
+#| echo: false
+#| output: false  #asis
+#| code-fold: false
+
+```
+
+Generováno pomocí AI Copilot...

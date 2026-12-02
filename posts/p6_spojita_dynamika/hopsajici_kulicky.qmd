@@ -1,0 +1,822 @@
+---
+title: "Hopsající kuličky"
+date: "2026-12-01"
+updated: "2026-12-02"
+description: "Jak se odráží kulička od kmitající desky, ano chaoticky"
+draft: false
+categories: ["Spojitá dynamika", "Chaos", "Přednáška 6" ]
+# image: "image.jpg"
+pdflink: "[![PDF](images/pdf_icon.png){width=60px}](posts/p6_spojita_dynamika/hopsajici_kulicky.pdf)"
+
+engine: julia
+
+lang: cs
+
+format:
+    typst:
+        output-file: "hopsajici_kulicky"
+        output-ext: "pdf"
+        engine: typst
+---
+
+# Hopsající kuličky
+
+## Popis úlohy
+
+Pokusme se analyzovat, jak se pohybuje  kulička v tíhovém poli Zeme, pokud se odráží od desky kmitající ve svislém směru. Předpokládejme, že kulička se odraží dokonale pružným odrazem.
+Deska kmitá majíce výšku (souřadnici z) v čase $t$ rovnu $z(t)$. Dále předpokládejme, že kulička je mnohem lehčí mež deska.
+
+Jak popsat dráhu kuličky v čase ?
+
+
+## Popis parametrů úlohy
+
+V následujícím obrázku jsou použity následující symboly popisující kuličku odrážející se od kmitající desky:
+
+- $z_b(t)$ ... poloha desky
+- $v_b(t)=\dot z_b(t)$ ... rychlost desky
+- $a_d(t)=\dot v_b(t)=\ddot z_d(t)$ je zrychlení desky
+- $z(t)$ ... poloha kuličky
+- $v(t)=\dot z(t)$ ... rychlost kuličky
+- $a(t)=\dot v(t)=\ddot z(t)$ je zrychlení kuličky
+- $g=9.81 \, \mathrm{m/s^2}$ ... gravitační zrychlení 
+
+Mezi dvěma nárazy působí na kuličku pouze gravitační zrychlení:
+
+$a=(t)\ddot z(t) = -g$
+
+```{julia}
+#| echo: false
+#| output: true  #asis
+using Plots, LaTeXStrings
+
+# gr()
+
+function draw_scene_1d_coords(;
+    t::Float64=0.25,
+    g::Float64=9.81,
+    y0::Float64=1.6,
+    v0::Float64=0.0,
+    z_base::Float64=0.2,
+    amp::Float64=0.25,
+    omega::Float64=2π * 1.5
+)
+    # Souřadnice a rychlosti desky a kuličky v čase t
+    zd = z_base + amp * sin(omega * t)
+    vd_raw = amp * omega * cos(omega * t)
+
+    z = y0 + v0 * t - 0.5 * g * t^2
+    v_raw = v0 - g * t
+
+    # Otočení směrů rychlostí oproti předchozí verzi
+    vd = -vd_raw
+    v = -v_raw
+
+    x_z = -1.25
+    x_coord_d = -0.72
+    x_coord_b = 0.72
+    x_ball = 0.0
+    x_vd = -0.36
+    x_v = 0.36
+
+    z_top = max(2.2, z + 0.5)
+
+    plt = plot(
+        title="Parametry pohybu kuličky odrážející od desky",
+        xlabel="",
+        ylabel="Výška "*L"z",
+        xticks=false,
+        yticks=true,
+        aspect_ratio=:equal,
+        xlims=(-1.35, 1.35),
+        ylims=(-0.7, z_top + 0.2),
+        legend=:outerright,
+        size=(600, 300)
+    )
+
+    # Referenční rovina z = 0
+    plot!(plt, [-1.15, 1.15], [0.0, 0.0];
+        color=:gray, linestyle=:dash, linewidth=1.2, label="z = 0")
+
+    # 1. Osa z směřující nahoru
+    plot!(plt, [x_z, x_z], [-0.5, z_top];
+        color=:royalblue, linewidth=2.5, label="směr osy z")
+    scatter!(plt, [x_z], [z_top];
+        color=:royalblue, markersize=5, markershape=:utriangle, label=false)
+    annotate!(plt, x_z + 0.07, z_top, text(L"z", :royalblue, :left, 12))
+
+    # 2. Deska ve výšce zd(t)
+    plate_half_w = 0.58
+    plate_thick = 0.06
+    plot!(plt,
+        [x_ball - plate_half_w, x_ball + plate_half_w, x_ball + plate_half_w, x_ball - plate_half_w, x_ball - plate_half_w],
+        [zd - plate_thick, zd - plate_thick, zd, zd, zd - plate_thick];
+        fill=(0, 0.25, :crimson), color=:crimson, linewidth=2.0, label="Deska")
+
+    # 3. Kulička ve výšce z(t)
+    scatter!(plt, [x_ball], [z];
+        color=:darkorange, markersize=14, label="Kulička")
+
+    # 4. Vyznačení souřadnice z_d(t) pro desku
+    plot!(plt, [x_ball - plate_half_w, x_coord_d], [zd, zd];
+        color=:crimson, linestyle=:dot, linewidth=1.3, label=false)
+    plot!(plt, [x_coord_d, x_coord_d], [0.0, zd];
+        color=:crimson, linewidth=2.0, label=L"z_b(t)")
+    scatter!(plt, [x_coord_d], [zd];
+        color=:crimson, markersize=4, markershape=:circle, label=false)
+    annotate!(plt, x_coord_d - 0.06, 0.5 * zd, text(L"z_b(t)", :crimson, :right, 11))
+
+    # 5. Vyznačení souřadnice z(t) pro kuličku
+    plot!(plt, [x_ball, x_coord_b], [z, z];
+        color=:darkorange, linestyle=:dot, linewidth=1.3, label=false)
+    plot!(plt, [x_coord_b, x_coord_b], [0.0, z];
+        color=:darkorange, linewidth=2.0, label=L"z(t)")
+    scatter!(plt, [x_coord_b], [z];
+        color=:darkorange, markersize=4, markershape=:circle, label=false)
+    annotate!(plt, x_coord_b + 0.06, 0.5 * z, text(L"z(t)", :darkorange, :left, 11))
+
+    # 6. Otočené vektory rychlosti v_d(t) a v(t)
+    scale_v = 0.12
+    tip_vd = zd + scale_v * vd
+    plot!(plt, [x_vd, x_vd], [zd, tip_vd];
+        color=:firebrick, linewidth=2.5, label=L"v_b(t)")
+    scatter!(plt, [x_vd], [tip_vd];
+        color=:firebrick, markersize=5,
+        markershape=(vd >= 0 ? :utriangle : :dtriangle), label=false)
+    annotate!(plt, x_vd - 0.06, tip_vd, text(L"v_b(t)", :firebrick, :right, 11))
+
+    tip_v = z + scale_v * v
+    plot!(plt, [x_v, x_v], [z, tip_v];
+        color=:forestgreen, linewidth=2.5, label=L"v(t)")
+    scatter!(plt, [x_v], [tip_v];
+        color=:forestgreen, markersize=5,
+        markershape=(v >= 0 ? :utriangle : :dtriangle), label=false)
+    annotate!(plt, x_v + 0.06, tip_v, text(L"v(t)", :forestgreen, :left, 11))
+
+    display(plt)
+end
+
+draw_scene_1d_coords(t=0.25)
+```
+
+Pokud se kulička odráží, deska jí předává energii a výška kuličky v čase je
+tvořena částmi parabol. Časovou závislost výšek/rychlostí kuličky a desky
+znázornují následující grafy:
+
+```{julia}
+#| echo: false
+#| output: true  #asis
+using Plots, LaTeXStrings
+
+gr()
+
+function simulate_bouncing_ball_1d(;
+    t_end::Float64=6.0,
+    dt::Float64=0.002,
+    g::Float64=9.81,
+    e::Float64=0.85,
+    y0::Float64=2.0,
+    v0::Float64=0.0,
+    # Pohyb desky: y_p(t) = y_base + amp * sin(omega * t)
+    y_base::Float64=0.0,
+    amp::Float64=0.25,
+    omega::Float64=2π * 1.5
+)
+    plate_y(t) = y_base + amp * sin(omega * t)
+    plate_v(t) = amp * omega * cos(omega * t)
+
+    ts = Float64[]
+    ys = Float64[]
+    yps = Float64[]
+    vs = Float64[]
+
+    t = 0.0
+    y = y0
+    v = v0
+
+    while t <= t_end
+        yp = plate_y(t)
+        vp = plate_v(t)
+
+        # Kontrola srážky s deskou
+        if y <= yp && v < vp
+            y = yp
+            v = (1.0 + e) * vp - e * v
+        end
+
+        push!(ts, t)
+        push!(ys, y)
+        push!(yps, yp)
+        push!(vs, v)
+
+        # Krok integrace (Euler / poloimlicitní pro rychlost)
+        t_next = t + dt
+        v_next = v - g * dt
+        y_next = y + v_next * dt
+
+        t = t_next
+        v = v_next
+        y = y_next
+    end
+
+    p_pos = plot(
+        ts, ys;
+        label="Kulička "*L"z(t)",
+        color=:red,
+        linewidth=1,
+        xlabel="Čas t ",
+        ylabel="Výška z",
+        title="1D skákající kulička nad pohybující se deskou",
+        legend=:outertop,
+        size=(850, 720)
+    )
+    plot!(p_pos, ts, yps; label="Deska "*L"z_p(t)", color=:blue, linewidth=2.0)
+
+    p_vel = plot(
+        ts, vs;
+        label="Rychlost kuličky"*L"v(t)",
+        color=:red,
+        linewidth=1,
+        xlabel="Čas t ",
+        ylabel="Rychlost",
+        legend=:outertop
+    )
+    plot!(p_vel, ts, plate_v.(ts); label="Rychlost desky "*L"v_d(t)",
+        color=:blue, linestyle=:solid, linewidth=3)
+
+    fig = plot(p_pos, p_vel; layout=(2, 1))
+    display(fig)
+    return (t=ts, y=ys, y_plate=yps, v=vs, fig=fig)
+end
+
+sim = simulate_bouncing_ball_1d();
+```
+
+Grafy zobrazují situaci, kdy kulička spadne na desku z nějaké počáteční výšky a
+pokračuje v odrážení. Jako první ovšem probereme situaci, kdy kulička je v
+klidu položena na kmitající desku (t.j. $v(0)=0$ a $z(0)=z_d(0)$).
+
+## Analýza odpoutání kuličky a desky
+
+Pokud je kulička v kontaktu s deskou v klidu, působí na ní silou danou tíhovým zrychlením $g$.
+Když se deska pohybuje působí na kuličku silou danou zrychlením 
+desky $a_d(t)=\dot v_b(t)=\ddot z_d(t)$.
+
+Aby kulička zůstála v kontaktu s  pohybující se desku , 
+musí jí deska dodat normálovou sílu $N(t)$ působící směrem nahoru
+na kuličku.  $N(t)$ je rovna:
+
+$$
+\begin{equation}
+N(t) = m(a_d(t) + g)
+\end{equation}
+$$
+
+Kontakt je tedy možný pouze pokud
+
+$$
+\begin{equation}
+N(t)\ge 0 \implies a_d(t) \ge -g
+\end{equation}
+$$
+
+Je užitečné projít několik možných variant zrychlení desky:
+
+**Situace 1: deska se pohybuje konstatní rychlostí**
+
+Nejjednodušší připad, na kuličku působí jen gravitace (zrychlení desky je
+nulové, k této situaci se lze dopracovat jen pokud projdeme intervalem, když
+deska zrychluje, což jsou situace analyzované dále):
+
+$$
+\begin{equation}
+a_d(t)=0  \implies a(t) \ge -g
+\end{equation}
+$$
+
+Tíhové zrychlení  tlačí kuličku směrem dolů. Normálová síla (záporná gravitace) je kladná. Kontakt zůstává zachován.
+
+**Situace 2: deska stoupá nahoru zvyšující se  rychlostí**
+
+$$
+\begin{equation}
+a_d(t)>0  \implies a(t) \ge -g
+\end{equation}
+$$
+
+Normálová síla je kladná a zvyšuje se v čase. Deska kuličku tlačí nahoru zvyšující se silou. Kontakt zůstává zachován.
+
+**Situace 3: deska stoupá nahoru snižující rychlostí**
+
+Pokud se se rychlost desky snižuje pomalu (vůči tihovému zrychlení $g$), normálová síla je stále kladná a kulička zachovává kontakt s deskou. 
+
+$$
+\begin{equation}
+a_d(t)<0  \,\, \text {,ale zároveň platí}  a(t) \ge -g
+\end{equation}
+$$
+
+
+
+
+Pokud ale rychlost desky klesá rychleji klesne $N(t)$ k nule a dojde k odlepení kuličky od desky v okamžiku $t_{lift}$ kdy musí platit:
+
+$$
+\begin{equation}
+N(t_{lift})=0
+\end{equation}
+$$
+
+nebo analogicky:
+
+$$
+\begin{equation}
+a_d(t_{lift})<0  \,\, \text {,ale zároveň platí}  a(t_{lift}) = -g
+\end{equation}
+$$
+
+**Situace 4: deska klesá dolů a rychlost klesání desky ze zmenšuje**
+
+Dokud je kulička v již v kontaktu s klesající deskou, a její zrychlení směřuje dolů (deska zpomaluje), pak
+
+$$
+\begin{equation}
+a_d(t)>0  \implies a(t) \ge -g
+\end{equation}
+$$
+
+a normálová síla $N(t)$ je stále kladná (a deska tak podepírá kuličku na svém povrchu). 
+
+**Situace 5: deska klesá dolů a rychlost klesání desky ze zrychluje**
+
+Dokud je kulička v již v kontaktu s klesající deskou, a zrychlení desky směřuje dolů a deska zrychluje, pak deska muže v okamžiku  $t_{lift}$ prekročí rychlost volného pádu a síla 
+opírající kuličku na desce  zmizí $N(t_{lift})=0$.
+
+$$
+\begin{equation}
+a_d(t_{lift})<0  \,\, \text {,ale zároveň platí}  a(t_{lift}) = -g
+\end{equation}
+$$
+
+Výsledkem je odpoutání kuličky od desky.
+
+$$
+\begin{equation}
+z(t)=z_d(t).
+\end{equation}
+$$
+
+a v tomto okamžiku musí platit:
+
+$$
+\begin{equation}
+z(t_{lift})=z_d(t_{lift})
+\end{equation}
+$$
+
+a
+
+$$
+\begin{equation}
+v(t_{lift})=v_d(t_{lift})
+\end{equation}
+$$
+
+
+Dvě předchozí rovnice jsou analogické počátečním podmínkách v případě, že
+počáteční stav kuličky není položení na desku, ale nějaká výška $z(0)$ a
+rychlost $v(0)$ nad deskou, pouze vyška $z(t_{lift})$ a rychlost $v(t_{lift})$ jsou
+určeny v čase $t_{lift}$ odpoutání kuličky od desky, místo v čase t=0 .
+
+V další analýze budeme tyto počáteční podmínky označovat
+
+- $z_0$ ... výška kuličky nad deskou v čase $t_{lift}$
+- $v_0$ ... rychlost kuličky nad deskou v čase $t_{lift}$
+- $t_0$ ... čas prvního segmentu dráhy kuličky 
+    - $t_0=t_{lift}$ pro kuličku položenou na desku
+    - $t_0=0$ pro kuličku volně  vypuštěnou nad deskou  
+
+
+## Pohybová rovnice kuličky
+
+Nyní lze odvodit dráhu (výšky) kuličky, která se bude opakovaně odrážet od kmitající desky.  
+Jestliže po n-tém odrazu ($n \ge 0$ ) v čase $t_n$ má kulička polohu $z_n$ a rychlost $v_n$, pak
+rychlost kuličky v dalším  časovém intervalu  lze popsat vztahem
+
+$$
+\begin{equation}
+v(t)=v_n-g(t-t_n)
+\end{equation}
+$$
+
+A poloha kuličky je tedy rovna
+$$
+\begin{equation}
+z(t)=z_n+v_n \cdot (t-t_n)-\frac12 g \cdot (t-t_n)^2
+\end{equation}
+$$
+
+
+## Určení okamžiku dalšího nárazu
+
+Další náraz nastane v čase $t_{n+1}$, kdy
+
+$$
+\begin{equation}
+z(t_{n+1})=z_b(t_{n+1}).
+\end{equation}
+$$
+
+To je obecně nelineární rovnice
+
+$$
+\begin{equation}
+z_n+v_n\tau-\frac12 g\tau^2 = z_b(t_n+\tau),
+\end{equation}
+$$
+
+kde
+
+$$
+\begin{equation}
+\tau=t_{n+1}-t_n.
+\end{equation}
+$$
+
+A její řešení (obvykle jen numerické) určuje čas další kolize $t_{n+1}$.
+
+## Elastický odraz od těžké desky
+
+V soustavě desky se elastický odraz projeví změnou znaménka relativní rychlosti mezi deskou a kuličkou v čase odrazu:
+
+$$
+\begin{equation}
+v(t_{n+1}) - v_b(t_{n+1})= -(v_{n+1} - v_b(t_{n+1})).
+\end{equation}
+$$
+
+
+Před nárazem je rychlost kuličky rovna:
+
+$$
+\begin{equation}
+v(t_{n+1}) = v_n-g\tau.
+\end{equation}
+$$
+
+Proto po odrazu bude rychlost kuličky v počátku dalšího (parabolického)
+segmentu její dráhy rovna:
+
+$$
+\begin{equation}
+v_{n+1} = 2v_b(t_{n+1})-v(t_{n+1})
+\end{equation}
+$$
+
+## Popis dynamiky kuličky
+
+Celá dynamika kuličky je určena mapou
+
+$$
+\begin{equation}
+(t_n,v_n) \mapsto (t_{n+1},v_{n+1}).
+\end{equation}
+$$
+
+kterou řešíme následujícím postupem:
+
+- známe $t_n,v_n$,
+-  vyřešíme rovnici pro $\tau$,
+- spočteme rychlost kuličky před dalším odrazem
+
+$$
+\begin{equation}
+v(t_{n+1}) = v_n^+ - g\tau,
+\end{equation}
+$$
+
+- a z této rychlosti a rychlosti desky v okamžíku $t_{n+1}$ určíme rychlost kuličky $v_{n+1}$ po dalším nárazu:
+
+$$
+\begin{equation}
+v_{n+1}=2v_b(t_n+\tau)-v(t_{n+1})
+\end{equation}
+$$
+
+To plně určuje nekonečnou posloupnost odrazů.
+
+
+
+## Harmonicky kmitající deska
+
+Nejlépe realizovatelný případ je hopsající kulička na desce, která se pohybuje
+harmonickým pohybem popsaným následující rovnicí :
+
+
+$$
+\begin{equation}
+z_b(t)=A\cos(\omega t)
+\end{equation}
+$$
+
+
+### Realizace harmonicky kmitající desky
+
+Harmonický pohyb desky lze realizovat zcela mechanicky 
+umístěním desky nad kruhovou kulisu, která se otáčí okolo osy umistěné mimo
+střed kruhové kulisy.
+
+Předpokládejme, že kruhová kulisa o poloměru $r$ leží ve svislé rovině 
+$(x,z)$, kde osa $z$ udává výšku a osa otáčení (kolmá k rovině kruhu) prochází
+bodem $[0, 0]$. Osa kulisy se nachází ve vzdálenosti $q$ od této osy a otáčí
+se kolem ní úhlovou rychlostí $\omega$.
+
+
+Pokud zvolíme počátek času tak, aby střed kruhu v $t = 0$ ležel vpravo na ose
+(případně přidáme
+počáteční fázi $\varphi_0$), souřadnice středu kruhu v čase $t$ jsou:
+
+$$
+x_c(t) =
+q \cos(\omega t + \varphi_0), \qquad z_c(t) = q \sin(\omega t +
+\varphi_0)
+$$
+
+
+Nejvyšší bod kruhu (maximální souřadnice $y$ vzhledem k ose
+otáčení) leží vždy přímo nad středem kruhu, tedy o poloměr $r$
+výše, a pak poloha nejvyššího bodu kulisy v čase se pak rovná:
+
+$$  
+z_{\max}(t) = z_c(t) + r = r + q \sin(\omega t + \varphi_0)
+$$
+
+```{julia}
+#| echo: false
+#| output: true  #asis
+include("plot_eccentric_backdrop.jl")
+# Spuštění ukázky
+fig = plot_eccentric_backdrop(r=3.0, q=1.5, ω=1.0, φ0=0.0, t_max=4π)
+display(fig)
+```
+
+Jinou možností realizace harmonického pohybu je pomocí desky tvořené pernamentním magnetem, na
+který působí proměnné magnetické pole generované střídavým proudem.
+
+## Rychlost desky při harmonickém pohybu
+
+Pro harmonický pohyb je pak rychlost desky rovna:
+
+$$
+\begin{equation}
+v_b(t)=-A\omega\sin(\omega t)
+\end{equation}
+$$
+
+
+Podmínka kolize je pak definována vztahem:
+
+$$
+\begin{equation}
+z_n+v_n\tau-\frac12 g\tau^2 = A\cos(\omega(t_n+\tau)).
+\end{equation}
+$$
+
+A rychlost kuličky po $n+1$-tém odrazu je dána jako:
+
+$$
+\begin{equation}
+v_{n+1} = -\,v_n + g\tau - 2A\omega\sin (\omega(t_n+\tau)).
+\end{equation}
+$$
+
+
+## Řešení odpoutání kuličky při harmonickém pohybu desky
+
+Protože
+
+$$
+\begin{equation}
+z_d(t)=A\cos(\omega t+\phi),
+\end{equation}
+$$
+
+je zrychlení desky dáno jako:
+
+$$
+\begin{equation}
+\ddot z_d(t)
+=-A\omega^2\cos(\omega t+\phi).
+\end{equation}
+$$
+
+A normalní síla je rovna
+
+$$
+\begin{equation}
+N
+=
+m\Bigl(
+g-A\omega^2\cos(\omega t+\phi)
+\Bigr)
+\end{equation}
+$$
+
+
+Protože kontakt kuličky a desky  může existovat pouze pokud $N\ge 0$ 
+a k odpoutání kuličky dojde v okamžiku, kdy platí rovnice: 
+
+$$
+\begin{equation}
+g-A\omega^2\cos(\omega t_{lift}+\phi)= 0
+\end{equation}
+$$
+
+která má řešení:
+$$
+\begin{equation}
+t_{lift}=arcos \left( \frac{g}{A\omega^2} \right) - \phi      
+\end{equation}
+$$
+
+## Řešení dynamiky kuličky pro harmonický pohyb desky 
+
+Zrychlení desky v okamžiku $n+1$-tého odrazu
+$$
+\begin{equation}
+\frac{d}{dt} v_b(t) =A\omega^2\cos(\omega t)
+\end{equation}
+$$
+
+
+Maximální možné zrychlení desky $a_b=g$ v okamžiku $n+1$-tého odrazu
+
+
+$$
+\begin{equation}
+a_b=A\omega^2=g
+\end{equation}
+$$
+
+Pokud zavedeme bezrozměrný parametr $\Gamma$ jako poměr maximálního zrychlení desky k gravitaci:
+
+$$
+\begin{equation}
+\Gamma=\frac{A\omega^2}{g}.
+\end{equation}
+$$
+
+Pak pro pohyb kuličky lze nalézt dva základní případy: 
+
+
+- $\Gamma<1$: deska nikdy nezrychluje více než gravitace.
+
+- $\Gamma>1$: mohou vznikat složitější režimy včetně "odlepení" a chaosu.
+
+
+Pro  $\Gamma>1$ pohyb kuličky může vykazovat:
+
+- periodické odrazy,
+- kvaziperiodické režimy,
+- chaotické režimy,
+- nebo stav, kdy energie kuličky bez omezení roste 
+
+
+## Simulace hopsající kuličky
+
+Celá zhora popsaná simulace hopsaní kuličky je popsána následujícím Julia programem
+[bouncing_ball.jl](../../listings/bouncing_ball.html), který generuje následující výstupy:
+
+```{julia}
+#| code-fold: false
+
+include("bouncing_ball.jl")
+# ============================================================
+# Simple test of hopsani kulicky
+# ============================================================
+
+A = 0.01
+f = 5.0
+φ = π/4
+g = 9.81
+ω = hz_to_omega(f)
+
+events =
+    simulate(A=A, ω=ω, φ=φ, g=g,
+        start_in_contact=true,
+        tmax=3,
+    )
+
+tt, zz = trajectory(events, A, ω, φ, g)
+
+plot(tt, zz;
+    lw=2,
+    xlabel="Čas t",
+    ylabel="výška z ",
+    color=:red,
+    label="kulička",
+    title="Polohy kuličky a desky v čase"
+)
+
+plot!(tt, plate_z.(tt, A, ω, φ);
+    lw=2,
+    color=:blue,
+    label="deska"
+)
+
+```
+
+Pomocí programu [plot_scenarios.jl](../../listings/plot_scenarios.html), který
+vykresluje sadu simulaci kuličky na kmitající desce můžeme analyzovat různé
+typy chování kuličky v závislosti na frekvenci kmitání, její fázi.
+
+Následující grafy ukazují, počátek pohybu kuličky při různých frekvencích: 
+
+```{julia}
+include("plot_scenarios.jl")
+
+struct Scenario
+    f::Float64      # Hz
+    A::Float64      # m
+    φ::Float64      # rad
+    tmax::Float64   # s
+end
+
+cases = [
+    Scenario(5.0, 0.01, 0.0, 0.3),
+    Scenario(6.0, 0.01, 0.0, 0.3),
+    Scenario(8.0, 0.01, 0.0, 0.3),
+    Scenario(9.0, 0.010, 0, 0.3),
+    Scenario(10.0, 0.010, 0, 0.3),
+]
+plot_scenarios(cases;
+    plot_title="Závislost odpoutání kuličky na frekvenci kmitů desky",
+    layout=(5, 1),
+    size=(750, 1200)
+)
+```
+
+
+Lze take ukázat, že chování se vyrazně mění dle fáze kmitu, pří které se kulička dostane na desku.
+
+```{julia}
+include("plot_scenarios.jl")
+
+cases = [
+    Scenario(6.0, 0.01, 0.0, 0.3),
+    Scenario(6.0, 0.01, π/2, 0.3),
+    Scenario(6.0, 0.01, π, 0.3),
+    Scenario(6.0, 0.010, π+π/2, 0.3),
+    Scenario(6.0, 0.010, 2π-π/12, 0.3),
+]
+plot_scenarios(cases;
+    plot_title="Závislost odpoutání kuličky na počáteční fázi",
+    layout=(5, 1),
+    size=(750, 1200)
+)
+```
+
+Ještě zajímavější jsou grafy ukazující jak se chaoticky mění vrcholy parabolických drah kuličky v delším časovém intervalu:   
+
+
+```{julia}
+
+cases = [
+    Scenario(8.0, 0.010, 0.0, 20000),
+    Scenario(11.0, 0.010, 0.0, 20000),
+    Scenario(12.0, 0.010, π/4, 20000),
+    Scenario(13.0, 0.010, π/4, 20000),
+    Scenario(14.0, 0.010, π/2, 20000),
+    Scenario(15.0, 0.010, π/2, 20000),
+    Scenario(16.0, 0.010, π/2, 20000)
+]
+
+plot_scenarios(cases;
+    plot_title="Změny výšky kuličky v delším časovém interbalu",
+    layout=(7, 1),
+    size=(750, 1200)
+)
+```
+
+
+
+## Závěr
+
+Hopsající kuličky jsou fascinující hračka, kterou lze opravdu fyzicky
+realizovat a zkoušet ne s jednou ale s mnoha kuličkami.
+
+Nápady jak tuto hříčku dále rozšířit:
+
+- přidat parametry popisující tření vzduchu (balistická křivka místo parabol) 
+
+- změnit tvar kmitání z harmonickeho - např. použitím eliptické kulisy (rotující excentricky ) 
+
+- přidat malé náhodné poruchy (např. odraz drobně odlišný od svislého)
+
+- modelova desku, která nekmitá jen v ose z, ale naklání (např. použitím dvou kulis na stranách desky) - kulička by se pak díky ne zcela svislému odrazu pohybovala i v ose x
+
+- modelovat desku, která není rovná, ale hustě  pokrytá pevnými bublinkami (např. ve tvaru   kulového vrchlíku)
+
+
+TBD: Poincarého mapy
+

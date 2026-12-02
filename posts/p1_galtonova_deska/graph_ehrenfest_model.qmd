@@ -125,7 +125,7 @@ Matice přechodu pro mikrostavy lze proto generovat na základě pravidla, že m
 Matice přechodu pro mikrostavy lze převést na matici přechodu odpovídající makrostavům, prostou sumací řádek a sloupců, ktere mají stejnou hodnotu makrostavu R.
 
 Generování matic přechodu lze provést pomoci 
-programu [hypercube_transition_dataframes.jl](../../listings/hypercube_transition_dataframes.qmd).
+programu [hypercube_transition_dataframes.jl](../../listings/hypercube_transition_dataframes.html).
 
 - Matice přechodu generované pro N=3:
 
@@ -161,7 +161,7 @@ pretty_table(
 ## Grafy mikrostavů pro N>3
 
 Grafy pro více blech mohou být generovány pomoci
-programu [make_hypercube_dot.jl](../../listings/make_hypercube_dot.qmd).
+programu [make_hypercube_dot.jl](../../listings/make_hypercube_dot.html).
 
 ```{julia}
 #| echo: false

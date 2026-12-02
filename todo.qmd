@@ -38,3 +38,4 @@ draft: false
 - Rozkalady čísel na sčítance velikosti 0-M
 
 
+- upravit hopsajici kulicky - posledni graf dat do png nebo malovat jen vrcholy parabol
