@@ -7,7 +7,7 @@ draft: false
 categories: ["Spojitá dynamika", "Chaos", "Přednáška 6" ]
 # image: "image.jpg"
 pdflink: "[![PDF](images/pdf_icon.png){width=60px}](posts/p6_spojita_dynamika/hopsajici_kulicky.pdf)"
-
+html-math-method: katex
 engine: julia
 
 lang: cs
@@ -43,7 +43,7 @@ V následujícím obrázku jsou použity následující symboly popisující kul
 
 Mezi dvěma nárazy působí na kuličku pouze gravitační zrychlení:
 
-$a=(t)\ddot z(t) = -g$
+$a(t)=\ddot z(t) = -g$
 
 ```{julia}
 #| echo: false
@@ -733,7 +733,19 @@ typy chování kuličky v závislosti na frekvenci kmitání, její fázi.
 Následující grafy ukazují, počátek pohybu kuličky při různých frekvencích: 
 
 ```{julia}
+#| echo: false
+#| output: false  
+#| code-fold: true
+#| fig-format: png
 include("plot_scenarios.jl")
+
+```
+
+```{julia}
+#| echo: true
+#| output: false  
+#| code-fold: true
+#| fig-path: figs
 
 struct Scenario
     f::Float64      # Hz
@@ -749,18 +761,23 @@ cases = [
     Scenario(9.0, 0.010, 0, 0.3),
     Scenario(10.0, 0.010, 0, 0.3),
 ]
-plot_scenarios(cases;
+plot_scenarios("bouncing_balls1", cases;
     plot_title="Závislost odpoutání kuličky na frekvenci kmitů desky",
     layout=(5, 1),
     size=(750, 1200)
-)
+);
 ```
 
+
+![](figs/bouncing_balls1.png){height=100%}
 
 Lze take ukázat, že chování se vyrazně mění dle fáze kmitu, pří které se kulička dostane na desku.
 
 ```{julia}
-include("plot_scenarios.jl")
+#| echo: true
+#| output: false  
+#| code-fold: true
+#| fig-path: figs
 
 cases = [
     Scenario(6.0, 0.01, 0.0, 0.3),
@@ -769,17 +786,23 @@ cases = [
     Scenario(6.0, 0.010, π+π/2, 0.3),
     Scenario(6.0, 0.010, 2π-π/12, 0.3),
 ]
-plot_scenarios(cases;
+plot_scenarios("bouncing_balls2", cases;
     plot_title="Závislost odpoutání kuličky na počáteční fázi",
     layout=(5, 1),
     size=(750, 1200)
-)
+);
 ```
+
+![](figs/bouncing_balls2.png){height=100%}
 
 Ještě zajímavější jsou grafy ukazující jak se chaoticky mění vrcholy parabolických drah kuličky v delším časovém intervalu:   
 
 
 ```{julia}
+#| echo: true
+#| output: false  
+#| code-fold: true
+#| fig-path: figs
 
 cases = [
     Scenario(8.0, 0.010, 0.0, 20000),
@@ -791,13 +814,15 @@ cases = [
     Scenario(16.0, 0.010, π/2, 20000)
 ]
 
-plot_scenarios(cases;
+plot_scenarios("bouncing_balls3", cases;
     plot_title="Změny výšky kuličky v delším časovém interbalu",
     layout=(7, 1),
     size=(750, 1200)
-)
+);
 ```
 
+
+![](figs/bouncing_balls3.png){height=100%}
 
 
 ## Závěr

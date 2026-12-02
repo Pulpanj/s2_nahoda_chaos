@@ -1,4 +1,5 @@
 function plot_scenarios(
+    figname,
     scenarios;
     g=9.81,
     plot_title="Hopsající kulička",
@@ -54,11 +55,13 @@ function plot_scenarios(
         push!(plots, p)
     end
 
-    plot(
+    p_all=plot(
         plots...;
         layout=layout,
         size=size,
         plot_title=plot_title,
         plot_titlefontsize=15
     )
+    savefig(p_all, "./figs/" * figname * ".png")
+    return
 end
